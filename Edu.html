@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edutech Egypt - طلب نظام تعليمي</title>
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+    
+    <!-- Firebase CDN Modular v12.8.0 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+        import { 
+            getFirestore, 
+            collection, 
+            doc, 
+            setDoc, 
+            addDoc,
+            serverTimestamp,
+            increment 
+        } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+        
+        // حفظ الوظائف للاستخدام لاحقاً
+        window.firebaseModules = {
+            initializeApp,
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            addDoc,
+            serverTimestamp,
+            increment
+        };
+    </script>
+    
+    <style>
+        /* Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-dark: #0a192f;
+            --secondary-dark: #112240;
+            --accent-color: #64ffda;
+            --accent-secondary: #8892b0;
+            --text-primary: #e6f1ff;
+            --text-secondary: #a8b2d1;
+            --card-bg: rgba(17, 34, 64, 0.7);
+            --button-hover: #1a3a6b;
+            --transition: all 0.3s ease;
+            --shadow: 0 10px 30px -15px rgba(2, 12, 27, 0.7);
+            --border-radius: 10px;
+            --input-bg: rgba(255, 255, 255, 0.05);
+            --input-border: rgba(100, 255, 218, 0.1);
+            --input-focus: rgba(100, 255, 218, 0.3);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #020c1b 100%);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Header - Compact Version */
+        header {
+            background: rgba(10, 25, 47, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 0.8rem 1.5rem;
+            border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+            height: 70px;
+            display: flex;
+            align-items: center;
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            font-size: 1.5rem;
+            background: var(--accent-color);
+            color: var(--primary-dark);
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .logo-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--accent-color), #4dc0b5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .back-button {
+            color: var(--accent-color);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--accent-color);
+            border-radius: 20px;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+
+        .back-button:hover {
+            background: rgba(100, 255, 218, 0.1);
+            transform: translateX(-5px);
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Page Header */
+        .page-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .page-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .page-title {
+            font-size: 2.2rem;
+            background: linear-gradient(45deg, var(--text-primary), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Form Styles */
+        .request-form {
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            border-radius: var(--border-radius);
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .form-group {
+            margin-bottom: 1.8rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.7rem;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+
+        .form-label span {
+            color: var(--accent-color);
+            margin-right: 3px;
+        }
+
+        .optional {
+            color: var(--accent-secondary) !important;
+            font-size: 0.9rem;
+            font-weight: normal;
+        }
+
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 2px rgba(100, 255, 218, 0.1);
+        }
+
+        .form-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364ffda' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: left 1rem center;
+            background-size: 12px;
+            padding-left: 2.5rem;
+        }
+
+        .hint {
+            display: block;
+            margin-top: 0.5rem;
+            color: var(--accent-secondary);
+            font-size: 0.85rem;
+        }
+
+        .budget-container {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .budget-input {
+            flex: 1;
+        }
+
+        .budget-currency {
+            color: var(--accent-color);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* Submit Button */
+        .submit-button {
+            background: transparent;
+            border: 2px solid var(--accent-color);
+            color: var(--accent-color);
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: block;
+            margin: 2.5rem auto 0;
+            min-width: 200px;
+        }
+
+        .submit-button:hover:not(:disabled) {
+            background: rgba(100, 255, 218, 0.1);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(100, 255, 218, 0.1);
+        }
+
+        .submit-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Success Message */
+        .success-message {
+            background: rgba(100, 255, 218, 0.1);
+            border: 1px solid var(--accent-color);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            text-align: center;
+            margin-top: 2rem;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .success-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .success-title {
+            color: var(--accent-color);
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .success-text {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        footer {
+            background: rgba(2, 12, 27, 0.95);
+            padding: 1.5rem;
+            margin-top: 3rem;
+            border-top: 1px solid rgba(100, 255, 218, 0.1);
+            text-align: center;
+        }
+
+        .footer-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Loading Animation */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--primary-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-spinner {
+            width: 35px;
+            height: 35px;
+            border: 2px solid rgba(100, 255, 218, 0.3);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-container {
+                margin: 1.5rem auto;
+                padding: 0 1rem;
+            }
+            
+            .request-form {
+                padding: 1.8rem;
+            }
+            
+            .page-title {
+                font-size: 1.8rem;
+            }
+            
+            .page-icon {
+                font-size: 2.8rem;
+            }
+            
+            .budget-container {
+                flex-direction: column;
+                gap: 0.5rem;
+                align-items: stretch;
+            }
+            
+            .budget-currency {
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-container {
+                flex-direction: column;
+                gap: 0.8rem;
+                height: auto;
+                padding: 0.5rem 0;
+            }
+            
+            header {
+                height: auto;
+                padding: 0.8rem;
+            }
+            
+            .page-header {
+                margin-bottom: 1.8rem;
+            }
+            
+            .form-label {
+                font-size: 1rem;
+            }
+            
+            .submit-button {
+                width: 100%;
+                min-width: auto;
+            }
+        }
+
+        /* Form Validation */
+        .error-message {
+            color: #ff6b6b;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .form-input.error,
+        .form-textarea.error,
+        .form-select.error {
+            border-color: #ff6b6b;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading" id="loadingScreen">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="header-container">
+            <a href="index.html" class="logo">
+                <div class="logo-icon">E</div>
+                <div class="logo-text">Edutech Egypt</div>
+            </a>
+            <a href="index.html" class="back-button">← العودة للرئيسية</a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <div class="page-header">
+            <div class="page-icon">🎓</div>
+            <h1 class="page-title">طلب نظام تعليمي مخصص</h1>
+            <p class="page-subtitle">املأ النموذج وسنتواصل معك خلال ساعة</p>
+        </div>
+
+        <!-- Request Form -->
+        <form id="eduRequestForm" class="request-form">
+            <div class="form-group">
+                <label class="form-label">
+                    <span>*</span> اسم حضرتك
+                </label>
+                <input type="text" 
+                       class="form-input" 
+                       id="clientName" 
+                       placeholder="أدخل اسمك الكامل"
+                       required
+                       minlength="3"
+                       maxlength="100">
+                <div class="error-message" id="nameError">الاسم يجب أن يحتوي على 3 أحرف على الأقل</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>*</span> رقم التواصل
+                </label>
+                <input type="tel" 
+                       class="form-input" 
+                       id="phoneNumber" 
+                       placeholder="مثال: 01234567890"
+                       required
+                       pattern="^01[0125][0-9]{8}$">
+                <span class="hint">يُفضل أن يكون رقم واتساب إن وجد</span>
+                <div class="error-message" id="phoneError">الرجاء إدخال رقم هاتف مصري صحيح (11 رقم)</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>*</span> نوع النظام التعليمي المطلوب
+                </label>
+                <select class="form-select" id="systemType" required>
+                    <option value="" disabled selected>اختر نوع النظام</option>
+                    <option value="منصة تعليمية متكاملة">منصة تعليمية متكاملة</option>
+                    <option value="فصول افتراضية">فصول افتراضية</option>
+                    <option value="نظام إدارة المحتوى التعليمي">نظام إدارة المحتوى التعليمي (LMS)</option>
+                    <option value="تطبيق تعليمي للهواتف">تطبيق تعليمي للهواتف</option>
+                    <option value="نظام تقييم وامتحانات">نظام تقييم وامتحانات</option>
+                    <option value="منصة كورسات أونلاين">منصة كورسات أونلاين</option>
+                    <option value="نظام آخر">نظام آخر (حدده في التفاصيل)</option>
+                </select>
+                <div class="error-message" id="typeError">الرجاء اختيار نوع النظام</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>*</span> تفاصيل النظام المطلوب
+                </label>
+                <textarea class="form-textarea" 
+                          id="systemDetails" 
+                          placeholder="وصف النظام التعليمي الذي تحتاجه، المميزات المطلوبة، عدد المستخدمين المتوقع، وغيرها من التفاصيل"
+                          required
+                          minlength="20"
+                          maxlength="2000"></textarea>
+                <div class="error-message" id="detailsError">الرجاء إدخال تفاصيل كافية (20 حرف على الأقل)</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span class="optional">(اختياري)</span> الميزانية المتوقعة
+                </label>
+                <div class="budget-container">
+                    <input type="number" 
+                           class="form-input budget-input" 
+                           id="budget" 
+                           placeholder="أدخل الميزانية المتوقعة"
+                           min="0"
+                           step="100">
+                    <span class="budget-currency">جنيه مصري</span>
+                </div>
+                <span class="hint">سيتم تقديم عرض سعر يتناسب مع ميزانيتك</span>
+            </div>
+
+            <button type="submit" class="submit-button" id="submitBtn">
+                إرسال الطلب
+            </button>
+        </form>
+
+        <!-- Success Message -->
+        <div class="success-message" id="successMessage">
+            <div class="success-icon">✅</div>
+            <h2 class="success-title">شكراً على ثقتك فينا</h2>
+            <p class="success-text">
+                تم استلام طلبك بنجاح. سيتم التواصل معك خلال أقل من ساعة على الرقم الذي أدخلته.
+                <br>
+                فريق Edutech Egypt سيعمل على تحويل رؤيتك إلى واقع رقمي متميز.
+            </p>
+            <a href="index.html" class="back-button" style="margin-top: 1.5rem;">العودة للصفحة الرئيسية</a>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p class="footer-text">Edutech Egypt © 2024 - جميع الحقوق محفوظة</p>
+    </footer>
+
+    <!-- JavaScript & Firebase Integration -->
+    <script>
+        // Firebase Configuration - باستخدام بياناتك الحقيقية
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiaxpEaMMIu-8wVjHNi3LKA9DljC6-YJU",
+            authDomain: "system-management-e5c58.firebaseapp.com",
+            projectId: "system-management-e5c58",
+            storageBucket: "system-management-e5c58.firebasestorage.app",
+            messagingSenderId: "698089117007",
+            appId: "1:698089117007:web:cadfd3b789d901c5fba13a",
+            measurementId: "G-TJS7ZN2991"
+        };
+
+        // Initialize Firebase
+        let db = null;
+        let firebaseInitialized = false;
+
+        async function initializeFirebase() {
+            try {
+                if (!window.firebaseModules) {
+                    console.error("❌ Firebase modules not loaded");
+                    return false;
+                }
+
+                const { initializeApp, getFirestore } = window.firebaseModules;
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                firebaseInitialized = true;
+                console.log("✅ Firebase initialized successfully");
+                return true;
+            } catch (error) {
+                console.error("❌ Firebase initialization error:", error);
+                return false;
+            }
+        }
+
+        // Generate unique request ID
+        function generateRequestId() {
+            return 'req_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // Get visitor ID from localStorage
+        function getVisitorId() {
+            return localStorage.getItem('edutech_visitor_id') || 'unknown_visitor';
+        }
+
+        // Save education system request with unified structure
+        async function saveEducationRequest(formData) {
+            if (!db) {
+                const initialized = await initializeFirebase();
+                if (!initialized) {
+                    throw new Error('Firebase not initialized');
+                }
+            }
+
+            const requestId = generateRequestId();
+            const visitorId = getVisitorId();
+            
+            // Unified request structure
+            const requestData = {
+                id: requestId,
+                visitorId: visitorId,
+                type: 'education', // Unified type
+                status: 'pending',
+                clientName: formData.clientName,
+                phoneNumber: formData.phoneNumber,
+                details: {
+                    systemType: formData.systemType,
+                    systemDetails: formData.systemDetails,
+                    budget: formData.budget || null,
+                    sourcePage: 'Edu.html'
+                },
+                createdAt: window.firebaseModules.serverTimestamp(),
+                updatedAt: window.firebaseModules.serverTimestamp()
+            };
+
+            try {
+                const { doc, setDoc, collection, addDoc, increment } = window.firebaseModules;
+                
+                // 1. Save to unified requests collection
+                const requestRef = doc(db, 'requests', requestId);
+                await setDoc(requestRef, requestData);
+                
+                // 2. Log page view
+                await addDoc(collection(db, 'page_views'), {
+                    visitorId: visitorId,
+                    page: 'Edu.html',
+                    timestamp: window.firebaseModules.serverTimestamp()
+                });
+                
+                // 3. Update visitor stats
+                const visitorRef = doc(db, 'visitors', visitorId);
+                await setDoc(visitorRef, {
+                    lastRequest: window.firebaseModules.serverTimestamp(),
+                    requestCount: increment(1),
+                    updatedAt: window.firebaseModules.serverTimestamp()
+                }, { merge: true });
+                
+                // 4. Update global stats (counters document)
+                const statsRef = doc(db, 'stats', 'counters');
+                await setDoc(statsRef, {
+                    total_requests: increment(1),
+                    education_requests: increment(1),
+                    updatedAt: window.firebaseModules.serverTimestamp()
+                }, { merge: true });
+                
+                console.log('✅ Education request saved successfully:', requestId);
+                return requestId;
+                
+            } catch (error) {
+                console.error('❌ Error saving education request:', error);
+                throw error;
+            }
+        }
+
+        // Form validation
+        function validateForm() {
+            let isValid = true;
+            const name = document.getElementById('clientName');
+            const phone = document.getElementById('phoneNumber');
+            const systemType = document.getElementById('systemType');
+            const details = document.getElementById('systemDetails');
+            
+            // Reset errors
+            document.querySelectorAll('.error-message').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.form-input, .form-textarea, .form-select').forEach(el => el.classList.remove('error'));
+            
+            // Validate name
+            if (name.value.trim().length < 3) {
+                document.getElementById('nameError').style.display = 'block';
+                name.classList.add('error');
+                isValid = false;
+            }
+            
+            // Validate phone
+            const phonePattern = /^01[0125][0-9]{8}$/;
+            if (!phonePattern.test(phone.value.trim())) {
+                document.getElementById('phoneError').style.display = 'block';
+                phone.classList.add('error');
+                isValid = false;
+            }
+            
+            // Validate system type
+            if (!systemType.value) {
+                document.getElementById('typeError').style.display = 'block';
+                systemType.classList.add('error');
+                isValid = false;
+            }
+            
+            // Validate details
+            if (details.value.trim().length < 20) {
+                document.getElementById('detailsError').style.display = 'block';
+                details.classList.add('error');
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+
+        // Handle form submission
+        document.getElementById('eduRequestForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!validateForm()) {
+                return;
+            }
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري الإرسال...';
+            
+            try {
+                // Prepare form data
+                const formData = {
+                    clientName: document.getElementById('clientName').value.trim(),
+                    phoneNumber: document.getElementById('phoneNumber').value.trim(),
+                    systemType: document.getElementById('systemType').value,
+                    systemDetails: document.getElementById('systemDetails').value.trim(),
+                    budget: document.getElementById('budget').value || null
+                };
+                
+                // Save to Firebase
+                await saveEducationRequest(formData);
+                
+                // Show success message
+                document.getElementById('eduRequestForm').style.display = 'none';
+                document.getElementById('successMessage').style.display = 'block';
+                
+                // Scroll to success message
+                document.getElementById('successMessage').scrollIntoView({ 
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+                
+            } catch (error) {
+                console.error('Submission error:', error);
+                alert('حدث خطأ أثناء إرسال الطلب. الرجاء المحاولة مرة أخرى أو التواصل معنا مباشرة.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            }
+        });
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Hide loading screen
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loadingScreen').style.display = 'none';
+                }, 500);
+            }, 800);
+            
+            // Initialize Firebase
+            await initializeFirebase();
+            
+            // Log page view
+            if (firebaseInitialized && db) {
+                try {
+                    const visitorId = getVisitorId();
+                    const { collection, addDoc, serverTimestamp } = window.firebaseModules;
+                    
+                    await addDoc(collection(db, 'page_views'), {
+                        visitorId: visitorId,
+                        page: 'Edu.html',
+                        timestamp: serverTimestamp()
+                    });
+                    
+                    console.log('✅ Page view logged');
+                } catch (error) {
+                    console.error('❌ Error logging page view:', error);
+                }
+            }
+            
+            // Phone number formatting
+            const phoneInput = document.getElementById('phoneNumber');
+            phoneInput.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, '');
+                if (value.length > 11) value = value.substring(0, 11);
+                e.target.value = value;
+            });
+            
+            // Budget formatting
+            const budgetInput = document.getElementById('budget');
+            budgetInput.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, '');
+                e.target.value = value;
+            });
+        });
+
+        // Error handling
+        window.addEventListener('error', function(e) {
+            console.error('Page error:', e.error);
+            
+            // Ensure loading screen is hidden even on error
+            const loadingScreen = document.getElementById('loadingScreen');
+            if (loadingScreen) {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                }, 500);
+            }
+        });
+    </script>
+</body>
+</html>
